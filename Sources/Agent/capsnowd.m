@@ -23,14 +23,14 @@ static void setDelay(int ms) {
     IOHIDEventSystemClientRef client = IOHIDEventSystemClientCreateSimpleClient(kCFAllocatorDefault);
     CFNumberRef n = CFNumberCreate(kCFAllocatorDefault, kCFNumberIntType, &ms);
     DIAG(@"set Caps Lock delay override=%d ms", ms);
-    if (!IOHIDEventSystemClientSetProperty(client, CAPS_LOCK_DELAY, n)) {
+    if (!client || !IOHIDEventSystemClientSetProperty(client, CAPS_LOCK_DELAY, n)) {
         DIAG(@"could not set the Caps Lock delay");
         if (ms == NO_OVERRIDE) fprintf(stderr, "capsnowd: could not set the Caps Lock delay\n");
     } else {
         DIAG(@"Caps Lock delay override accepted=%d ms", ms);
     }
     CFRelease(n);
-    CFRelease(client);
+    if (client) CFRelease(client);
 }
 
 static void applyNoDelay(void) { setDelay(0); }
@@ -39,6 +39,10 @@ static void removeOverride(void) { setDelay(NO_OVERRIDE); }
 
 static void printStatus(void) {
     IOHIDEventSystemClientRef client = IOHIDEventSystemClientCreateSimpleClient(kCFAllocatorDefault);
+    if (!client) {
+        fprintf(stderr, "capsnowd: could not read the Caps Lock delay\n");
+        return;
+    }
     CFTypeRef value = IOHIDEventSystemClientCopyProperty(client, CAPS_LOCK_DELAY);
     int ms = -1;
     if (value && CFGetTypeID(value) == CFNumberGetTypeID()) CFNumberGetValue(value, kCFNumberIntType, &ms);
